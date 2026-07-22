@@ -67,3 +67,15 @@ core.register_node("rtpblock:block", {
         end
     end
 })
+
+core.register_craftitem("rtpblock:rtpcoin", {
+    description = "Random Teleport Coin",
+    inventory_image = "rtpcoin.png",
+    on_use = function(itemstack, user, pointed_thing)
+        if type(user) == "userdata" then
+            rtpblock.teleport(user:get_player_name(), {x = -25000, z = -25000}, {x = 25000, z = 25000})
+            itemstack:take_item()
+            return itemstack
+        end
+    end,
+})
