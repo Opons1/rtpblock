@@ -13,18 +13,22 @@ function rtpblock.teleport(name, pos1, pos2)
 	local max_z = math.max(pos1.z, pos2.z)
     local pos = {}
     local repeats = 0
-    while not pos.y do
+    local successful
+    while not successful do
 	    pos.x = math.random(min_x, max_x)
 	    pos.z = math.random(min_z, max_z)
         pos.y = core.get_spawn_level(pos.x, pos.z)
+        if pos.y and not core.is_protected(pos, name) then
+            successful = true
+        end
         if repeats > 20 then
             core.chat_send_player(name, "Teleport Failed!")
-            return
+            return false
         end
         repeats = repeats + 1
     end    
 	player:set_pos(pos)
-    return true
+    return pos
 end
 
 core.register_chatcommand("rtp", {
@@ -78,4 +82,50 @@ core.register_craftitem("rtpblock:rtpcoin", {
             return itemstack
         end
     end,
+})
+
+
+spawn.register_on_spawn(function(player, is_new)
+    local name = player:get_player_name() or nil
+
+    local has_bed = beds.spawn[name]
+    if not has_bed then
+        local meta = player:get_meta()
+        local stringpos = meta:get_string("rtphomespawn")
+        local pos
+        if stringpos == "" then
+            pos = rtpblock.teleport(name, {x = -20000, z = -20000}, {x = 20000, z = 20000})
+            if not pos then
+                core.chat_send_player(name, "Your spawn location could not be found, please do /homespawn to find a suitable location")
+                return
+            end
+            meta:set_string("rtphomespawn", core.pos_to_string(pos))
+        else
+            pos = core.string_to_pos(stringpos)
+            player:set_pos(pos)
+        end
+        return true
+    end
+end)
+
+core.register_chatcommand("homespawn", {
+    func = function(name)
+        local player = core.get_player_by_name(name)
+        if not player then return "You dont exist apparently, try again." end
+        local meta = player:get_meta()
+        local pos = meta:get_string("rtphomespawn")
+        if pos == "" then
+            local newpos = rtpblock.teleport(name, {x = -20000, z = -20000}, {x = 20000, z = 20000})
+            if not newpos then
+                return "Your spawn location could not be found, please do /homespawn again to find a suitable location"
+            end
+            local meta = player:get_meta()
+            meta:set_string("rtphomespawn", core.pos_to_string(newpos))
+            return "Successfully returned to spawn point."
+        else
+            local newpos = core.string_to_pos(pos)
+            player:set_pos(newpos)
+            return "Successfully returned to spawn point."
+        end
+    end
 })
